@@ -5,8 +5,9 @@ from random import randint as ri
 import os, shutil, filecmp, ctypes, winreg, hashlib
 try:
     import winsound
+    haswinsound=True
 except:
-    pass
+    haswinsound=False
 try:
     myappid = u'ONO_Studios.Polymorphism.main.v6'
     ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(myappid)
@@ -19,6 +20,37 @@ conf={}
 for line in confFile:
     data=line.split(' ')
     conf[data[0].strip(':')]=float(data[1])
+
+# Function for checking if audio output devices exist
+def has_audio_output():
+    import platform
+    import ctypes
+    import os
+    system = platform.system()
+    if system == "Windows":
+        try:
+            # Windows Multimedia API
+            return ctypes.windll.winmm.waveOutGetNumDevs() > 0
+        except Exception:
+            return False
+
+    elif system == "Linux":
+        try:
+            with open("/proc/asound/cards") as f:
+                return any(line and line[0].isdigit() for line in f)
+        except Exception:
+            return False
+
+    elif system == "Darwin":  # macOS
+        try:
+            # Check whether CoreAudio framework exists
+            return os.path.exists(
+                "/System/Library/Frameworks/CoreAudio.framework"
+            )
+        except Exception:
+            return False
+
+    return False
 
 # General helpers for images and theme colors
 def passf():
@@ -758,8 +790,6 @@ for widget in [b1, b2, b3, Commit, caAdd, enAdd, b8]:
 
 #Render Window
 root.attributes("-fullscreen", True)
-try:
+if haswinsound and has_audio_output():
     winsound.PlaySound('./ATT/intro2.wav', winsound.SND_FILENAME)
-except:
-    pass
 root.mainloop()
